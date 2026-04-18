@@ -35,3 +35,36 @@ def notification_node(state: AstroState):
     print("[Notification Node] Results:", results)
 
     return state
+
+
+def teacher_node(state: AstroState):
+    events = state.get("events", [])
+    notification_results = state.get("notification_results", [])
+
+    if events:
+        event_sentences = []
+
+        for index, event in enumerate(events):
+            event_time = event.get("time", "unknown time")
+            object_name = event.get("object", "unknown object")
+
+            if index == 0:
+                event_sentences.append(
+                    f"Tonight, start with the {object_name} at {event_time}."
+                )
+            else:
+                event_sentences.append(
+                    f"Then observe {object_name} at {event_time}."
+                )
+
+        explanation = " ".join(event_sentences)
+    else:
+        explanation = "No observation events are available tonight."
+
+    if notification_results:
+        explanation += " You will receive notifications before each event."
+
+    state["final_plan"] = explanation
+    print("[Teacher] Generated plan:", explanation)
+
+    return state
