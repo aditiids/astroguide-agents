@@ -40,6 +40,7 @@ def notification_node(state: AstroState):
 def teacher_node(state: AstroState):
     events = state.get("events", [])
     notification_results = state.get("notification_results", [])
+    skill_level = state.get("skill_level", "beginner")
 
     if events:
         event_sentences = []
@@ -64,7 +65,54 @@ def teacher_node(state: AstroState):
     if notification_results:
         explanation += " You will receive notifications before each event."
 
+    fallback_explanation = explanation
+
+    try:
+        import os
+        from openai import OpenAI
+
+        api_key = os.getenv("OPENAI_API_KEY")
+
+        if api_key:
+            client = OpenAI(api_key=api_key)
+
+            prompt_lines = [
+                f"Create a simple, friendly astronomy observation plan for a {skill_level}.",
+                "Events:",
+            ]
+
+            for event in events:
+                event_time = event.get("time", "unknown time")
+                object_name = event.get("object", "unknown object")
+                prompt_lines.append(f"- {object_name} at {event_time}")
+
+            if notification_results:
+                prompt_lines.append(
+                    "Mention that notifications will arrive before each event."
+                )
+
+            prompt = "\n".join(prompt_lines)
+
+            response = client.chat.completions.create(
+                model="gpt-4o-mini",
+                messages=[{"role": "user", "content": prompt}],
+            )
+
+            llm_explanation = response.choices[0].message.content
+
+            if llm_explanation:
+                explanation = llm_explanation.strip()
+                print("[Teacher] Using LLM")
+            else:
+                explanation = fallback_explanation
+                print("[Teacher] Using fallback")
+        else:
+            explanation = fallback_explanation
+            print("[Teacher] Using fallback")
+    except Exception:
+        explanation = fallback_explanation
+        print("[Teacher] Using fallback")
+
     state["final_plan"] = explanation
-    print("[Teacher] Generated plan:", explanation)
 
     return state
