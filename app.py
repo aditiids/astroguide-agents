@@ -22,10 +22,38 @@ if st.button("Generate Observation Plan"):
     }
 
     result = graph.invoke(initial_state)
+    events = result.get("events", [])
+    notification_results = result.get("notification_results", [])
+    final_plan = result.get("final_plan")
+
+    st.subheader("Agent Workflow")
+    if events:
+        st.success("Planner: Generated observation events")
+    else:
+        st.error("Planner failed")
+
+    scheduled_notifications = [
+        item for item in notification_results
+        if item.get("status") == "scheduled"
+    ]
+    failed_notifications = [
+        item for item in notification_results
+        if item.get("status") == "failed"
+    ]
+
+    if scheduled_notifications:
+        st.success("Notification Agent: Scheduled notifications")
+    elif notification_results and len(failed_notifications) == len(notification_results):
+        st.error("Notification Agent failed")
+    else:
+        st.warning("Notification Agent: Partial or unclear results")
+
+    if final_plan:
+        st.success("Teacher Agent: Created final plan")
+    else:
+        st.error("Teacher Agent failed")
 
     st.subheader("Events")
-    events = result.get("events", [])
-
     if events:
         for event in events:
             st.write(f"- {event.get('object')} at {event.get('time')}")
@@ -33,7 +61,6 @@ if st.button("Generate Observation Plan"):
         st.write("No events available.")
 
     st.subheader("Notification Results")
-    notification_results = result.get("notification_results", [])
     valid_notify_times = []
 
     if notification_results:
@@ -70,4 +97,4 @@ if st.button("Generate Observation Plan"):
         st.write("No upcoming notifications available.")
 
     st.subheader("Final Plan")
-    st.success(result.get("final_plan", "No final plan available."))
+    st.success(final_plan or "No final plan available.")
