@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+
+# Environment files
+.env
+
+# OS files
+.DS_Store
+
+# Data / caches
+data/*.db
+data/*.sqlite
